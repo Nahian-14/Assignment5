@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Issues Tracker</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f0f4f8;
+            min-height: 100vh;
+            color: #1c2128;
+        }
+
+        .navbar {
+            background: #fff;
+            border-bottom: 1px solid #e5e7eb;
+            padding: 0 2rem;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1c2128;
+            text-decoration: none;
+        }
+
+        .nav-brand svg { width: 28px; height: 28px; fill: #1c2128; flex-shrink: 0; }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .search-wrap {
+            position: relative;
+        }
+
+        .search-wrap svg {
+            position: absolute;
+            left: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            fill: #9ca3af;
+            pointer-events: none;
+        }
+
+        .search-input {
+            padding: 0.5rem 0.9rem 0.5rem 2.25rem;
+            border: 1.5px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            color: #1c2128;
+            outline: none;
+            width: 260px;
+            font-family: inherit;
+            transition: border-color 0.15s;
+        }
+
+        .search-input:focus { border-color: #6366f1; }
+        .search-input::placeholder { color: #9ca3af; }
+
+        .btn-new {
+            padding: 0.5rem 1.1rem;
+            background: #4f46e5;
+            color: #fff;
+            font-size: 0.875rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+            font-family: inherit;
+            transition: background 0.15s;
+        }
+
+        .btn-new:hover { background: #4338ca; }
+
+        .content {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-btn {
+            padding: 0.5rem 1.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border: 1.5px solid #d1d5db;
+            border-radius: 8px;
+            background: #fff;
+            color: #4b5563;
+            cursor: pointer;
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+
+        .tab-btn.active {
+            background: #4f46e5;
+            border-color: #4f46e5;
+            color: #fff;
+        }
+
+        .tab-btn:not(.active):hover { background: #f9fafb; }
+
+
+        .issues-header {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px 12px 0 0;
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .issues-header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+        }
+
+        .issues-icon {
+            width: 44px;
+            height: 44px;
+            background: #ede9fe;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .issues-icon svg { width: 22px; height: 22px; fill: #7c3aed; }
+
+        .issues-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1c2128;
+        }
+
+        .issues-subtitle {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: 0.1rem;
+        }
+
+        .issues-legend {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            color: #4b5563;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.open   { background: #22c55e; }
+        .legend-dot.closed { background: #a855f7; }
+
+        .issues-grid-wrap {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-top: none;
+            border-radius: 0 0 12px 12px;
+            padding: 1.25rem 1.5rem;
+        }
+
+        .issues-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+        }
+
+        .issue-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: box-shadow 0.15s, transform 0.15s;
+            border-top: 3px solid transparent;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .issue-card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .issue-card.open   { border-top-color: #22c55e; }
+        .issue-card.closed { border-top-color: #a855f7; }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .status-icon { width: 20px; height: 20px; flex-shrink: 0; }
+
+        .priority-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .priority-badge.high   { background: #fee2e2; color: #dc2626; }
+        .priority-badge.medium { background: #fef9c3; color: #ca8a04; }
+        .priority-badge.low    { background: #f1f5f9; color: #64748b; }
+
+        .card-title {
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: #1c2128;
+            line-height: 1.4;
+        }
+
+        .card-desc {
+            font-size: 0.775rem;
+            color: #6b7280;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .card-labels {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+
+        .label-tag {
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            border: 1px solid;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .label-tag.bug            { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+        .label-tag.enhancement    { background: #dbeafe; border-color: #93c5fd; color: #1d4ed8; }
+        .label-tag.documentation  { background: #f3f4f6; border-color: #d1d5db; color: #374151; }
+        .label-tag.help-wanted    { background: #fce7f3; border-color: #f9a8d4; color: #9d174d; }
+        .label-tag.good-first     { background: #d1fae5; border-color: #6ee7b7; color: #065f46; }
+
+        .card-meta {
+            font-size: 0.75rem;
+            color: #9ca3af;
+            border-top: 1px solid #f3f4f6;
+            padding-top: 0.5rem;
+            margin-top: auto;
+        }
+
+        .card-meta p { margin-top: 0.1rem; }
+
+
+        .spinner-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem 0;
+            gap: 1rem;
+            grid-column: 1 / -1;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e5e7eb;
+            border-top-color: #4f46e5;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .spinner-text { font-size: 0.875rem; color: #6b7280; }
+
+
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 3rem;
+            color: #9ca3af;
+        }
+
+        .empty-state p { font-size: 1rem; font-weight: 600; margin-top: 0.5rem; }
+        .empty-state span { font-size: 0.875rem; }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal-overlay.open { display: flex; }
+
+        .modal {
+            background: #fff;
+            border-radius: 14px;
+            padding: 2rem;
+            max-width: 580px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalIn 0.2s ease;
+        }
+
+        @keyframes modalIn {
+            from { opacity: 0; transform: translateY(16px) scale(0.98); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1c2128;
+            margin-bottom: 0.75rem;
+        }
+
+        .modal-status-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .modal-status-badge {
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 0.3rem 0.75rem;
+            border-radius: 999px;
+            color: #fff;
+        }
+
+        .modal-status-badge.open   { background: #22c55e; }
+        .modal-status-badge.closed { background: #a855f7; }
+
+        .modal-meta-text {
+            font-size: 0.8rem;
+            color: #6b7280;
+        }
+
+        .modal-labels {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-bottom: 1rem;
+        }
+
+        .modal-desc {
+            font-size: 0.875rem;
+            color: #374151;
+            line-height: 1.7;
+            margin-bottom: 1.25rem;
+        }
+
+        .modal-info-box {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-info-label {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-bottom: 0.3rem;
+        }
+
+        .modal-info-value {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #1c2128;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn-close-modal {
+            padding: 0.55rem 1.5rem;
+            background: #4f46e5;
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.15s;
+        }
+
+        .btn-close-modal:hover { background: #4338ca; }
+
+        @media (max-width: 1024px) {
+            .issues-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .issues-grid { grid-template-columns: repeat(2, 1fr); }
+            .search-input { width: 180px; }
+            .issues-legend { display: none; }
+        }
+
+        @media (max-width: 520px) {
+            .issues-grid { grid-template-columns: 1fr; }
+            .navbar { padding: 0 1rem; }
+            .nav-brand span { display: none; }
+            .search-input { width: 140px; }
+            .content { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+
+<nav class="navbar">
+    <a class="nav-brand" href="index.html">
+        <svg viewBox="0 0 24 24"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+        <span>GitHub Issues Tracker</span>
+    </a>
+    <div class="nav-right">
+        <div class="search-wrap">
+            <svg viewBox="0 0 24 24"><path d="M21.707 20.293l-5.395-5.396A8.028 8.028 0 0018 10a8 8 0 10-8 8 8.028 8.028 0 004.897-1.688l5.396 5.395a1 1 0 001.414-1.414zM4 10a6 6 0 116 6 6.007 6.007 0 01-6-6z"/></svg>
+            <input type="text" class="search-input" id="search-input" placeholder="Search issues..." oninput="handleSearch(this.value)">
+        </div>
+        <button class="btn-new">+ New Issue</button>
+    </div>
+</nav>
+
+
+<div class="content">
+
+
+    <div class="tabs">
+        <button class="tab-btn active" id="tab-all"    onclick="switchTab('all')">All</button>
+        <button class="tab-btn"        id="tab-open"   onclick="switchTab('open')">Open</button>
+        <button class="tab-btn"        id="tab-closed" onclick="switchTab('closed')">Closed</button>
+    </div>
+
+
+    <div class="issues-header">
+        <div class="issues-header-left">
+            <div class="issues-icon">
+                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+            </div>
+            <div>
+                <div class="issues-title" id="issues-count-title">Loading...</div>
+                <div class="issues-subtitle">Track and manage your project issues</div>
+            </div>
+        </div>
+        <div class="issues-legend">
+            <div class="legend-item"><span class="legend-dot open"></span> Open</div>
+            <div class="legend-item"><span class="legend-dot closed"></span> Closed</div>
+        </div>
+    </div>
+
+    <div class="issues-grid-wrap">
+        <div class="issues-grid" id="issues-grid">
+            <div class="spinner-wrap">
+                <div class="spinner"></div>
+                <p class="spinner-text">Loading issues...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+    <div class="modal" id="modal-content">
+
+    </div>
+</div>
+
+<script>
+    const API_BASE = 'https://phi-lab-server.vercel.app/api/v1/lab';
+    let allIssues = [];
+    let currentTab = 'all';
+    let searchTimeout = null;
+
+   
+    function getLabelClass(label) {
+        const map = {
+            'bug': 'bug',
+            'enhancement': 'enhancement',
+            'documentation': 'documentation',
+            'help wanted': 'help-wanted',
+            'good first issue': 'good-first'
+        };
+        return map[label.toLowerCase()] || 'documentation';
+    }
+
+    function getLabelEmoji(label) {
+        const map = {
+            'bug': '🐛',
+            'enhancement': '✨',
+            'documentation': '📄',
+            'help wanted': '🙋',
+            'good first issue': '👍'
+        };
+        return map[label.toLowerCase()] || '🏷';
+    }
+
+  
+    function getStatusIcon(status) {
+        if (status === 'open') {
+            return `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01" stroke-linecap="round"/></svg>`;
+        }
+        return `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+
+  
+    function priorityBadge(priority) {
+        const cls = priority?.toLowerCase() || 'low';
+        return `<span class="priority-badge ${cls}">${(priority || 'low').toUpperCase()}</span>`;
+    }
+
+  
+    function formatDate(iso) {
+        const d = new Date(iso);
+        return `${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`;
+    }
+
+
+    function renderCards(issues) {
+        const grid = document.getElementById('issues-grid');
+        const countTitle = document.getElementById('issues-count-title');
+
+        countTitle.textContent = `${issues.length} Issue${issues.length !== 1 ? 's' : ''}`;
+
+        if (!issues.length) {
+            grid.innerHTML = `<div class="empty-state"><div style="font-size:2.5rem">🔍</div><p>No issues found</p><span>Try a different filter or search term</span></div>`;
+            return;
+        }
+
+        grid.innerHTML = issues.map(issue => `
+            <div class="issue-card ${issue.status}" onclick="openModal(${issue.id})">
+                <div class="card-top">
+                    ${getStatusIcon(issue.status)}
+                    ${priorityBadge(issue.priority)}
+                </div>
+                <div class="card-title">${issue.title}</div>
+                <div class="card-desc">${issue.description}</div>
+                <div class="card-labels">
+                    ${(issue.labels || []).map(l => `<span class="label-tag ${getLabelClass(l)}">${getLabelEmoji(l)} ${l.toUpperCase()}</span>`).join('')}
+                </div>
+                <div class="card-meta">
+                    <p>#${issue.id} by ${issue.author}</p>
+                    <p>${formatDate(issue.createdAt)}</p>
+                </div>
+            </div>
+        `).join('');
+    }
+
+  
+    function showSpinner() {
+        document.getElementById('issues-grid').innerHTML = `
+            <div class="spinner-wrap">
+                <div class="spinner"></div>
+                <p class="spinner-text">Loading issues...</p>
+            </div>`;
+        document.getElementById('issues-count-title').textContent = 'Loading...';
+    }
+
+
+    async function fetchIssues() {
+        showSpinner();
+        try {
+            const res  = await fetch(`${API_BASE}/issues`);
+            const data = await res.json();
+            allIssues  = data.data || [];
+            filterAndRender();
+        } catch (err) {
+            document.getElementById('issues-grid').innerHTML = `<div class="empty-state"><div style="font-size:2.5rem">⚠️</div><p>Failed to load issues</p><span>Please check your connection</span></div>`;
+        }
+    }
+
+ 
+    function filterAndRender() {
+        let filtered = allIssues;
+        if (currentTab === 'open')   filtered = allIssues.filter(i => i.status === 'open');
+        if (currentTab === 'closed') filtered = allIssues.filter(i => i.status === 'closed');
+
+        const q = document.getElementById('search-input').value.trim().toLowerCase();
+        if (q) {
+            filtered = filtered.filter(i =>
+                i.title.toLowerCase().includes(q) ||
+                i.description.toLowerCase().includes(q) ||
+                i.author.toLowerCase().includes(q) ||
+                (i.labels || []).some(l => l.toLowerCase().includes(q))
+            );
+        }
+
+        renderCards(filtered);
+    }
+
+    
+    function switchTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`tab-${tab}`).classList.add('active');
+        filterAndRender();
+    }
+
+ 
+    function handleSearch(val) {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            if (val.trim().length === 0) {
+                filterAndRender();
+                return;
+            }
+  
+            searchTimeout = setTimeout(async () => {
+                showSpinner();
+                try {
+                    const res  = await fetch(`${API_BASE}/issues/search?q=${encodeURIComponent(val)}`);
+                    const data = await res.json();
+                    let results = data.data || [];
+                    if (currentTab !== 'all') results = results.filter(i => i.status === currentTab);
+                    renderCards(results);
+                } catch {
+                    filterAndRender(); 
+                }
+            }, 350);
+        }, 100);
+    }
+
+ 
+    async function openModal(id) {
+        const overlay = document.getElementById('modal-overlay');
+        const content = document.getElementById('modal-content');
+        content.innerHTML = `<div class="spinner-wrap"><div class="spinner"></div></div>`;
+        overlay.classList.add('open');
+
+        try {
+            const res  = await fetch(`${API_BASE}/issue/${id}`);
+            const data = await res.json();
+            const issue = data.data || allIssues.find(i => i.id === id);
+            renderModal(issue);
+        } catch {
+            const issue = allIssues.find(i => i.id === id);
+            if (issue) renderModal(issue);
+        }
+    }
+
+    function renderModal(issue) {
+        const content = document.getElementById('modal-content');
+        const statusLabel = issue.status === 'open' ? 'Opened' : 'Closed';
+        const date = formatDate(issue.createdAt);
+
+        content.innerHTML = `
+            <div class="modal-title">${issue.title}</div>
+            <div class="modal-status-row">
+                <span class="modal-status-badge ${issue.status}">${statusLabel}</span>
+                <span class="modal-meta-text">• Opened by ${issue.author} • ${date}</span>
+            </div>
+            <div class="modal-labels">
+                ${(issue.labels || []).map(l => `<span class="label-tag ${getLabelClass(l)}">${getLabelEmoji(l)} ${l.toUpperCase()}</span>`).join('')}
+            </div>
+            <p class="modal-desc">${issue.description}</p>
+            <div class="modal-info-box">
+                <div>
+                    <div class="modal-info-label">Assignee:</div>
+                    <div class="modal-info-value">${issue.assignee || '—'}</div>
+                </div>
+                <div>
+                    <div class="modal-info-label">Priority:</div>
+                    <div>${priorityBadge(issue.priority)}</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-close-modal" onclick="document.getElementById('modal-overlay').classList.remove('open')">Close</button>
+            </div>`;
+    }
+
+    function closeModal(e) {
+        if (e.target === document.getElementById('modal-overlay')) {
+            document.getElementById('modal-overlay').classList.remove('open');
+        }
+    }
+
+
+    fetchIssues();
+</script>
+</body>
+</html>
